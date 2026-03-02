@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile Detector • Dashboard</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+
+    <style>
+      :root {
+        --bg: #0f0f17;
+        --card: #1a1a2e;
+        --text: #e0e0ff;
+        --text-muted: #a0a0cc;
+        --primary: #6366f1;
+        --primary-dark: #4f46e5;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --border: #2a2a40;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        padding: 1rem;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem 0;
+        margin-bottom: 2rem;
+      }
+
+      h1 {
+        font-size: 1.8rem;
+        font-weight: 600;
+        background: linear-gradient(90deg, #a5b4fc, #c084fc);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .scan-area {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: 1px solid var(--border);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      }
+
+      #reader {
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto 1.5rem;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 3px solid var(--primary);
+      }
+
+      .input-group {
+        display: flex;
+        gap: 12px;
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      input[type="text"] {
+        flex: 1;
+        padding: 14px 16px;
+        font-size: 1rem;
+        background: #111827;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: white;
+        outline: none;
+      }
+
+      input[type="text"]:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+      }
+
+      button {
+        padding: 0 24px;
+        font-size: 1rem;
+        font-weight: 500;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      button:hover {
+        background: var(--primary-dark);
+        transform: translateY(-1px);
+      }
+
+      .result-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 1.8rem;
+        border: 1px solid var(--border);
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.2rem;
+      }
+
+      .card-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #c7d2fe;
+      }
+
+      .status-badge {
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 500;
+      }
+
+      .status-safe {
+        background: rgba(16, 185, 129, 0.2);
+        color: var(--success);
+      }
+      .status-warning {
+        background: rgba(245, 158, 11, 0.2);
+        color: var(--warning);
+      }
+      .status-danger {
+        background: rgba(239, 68, 68, 0.2);
+        color: var(--danger);
+      }
+
+      .info-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 0.9rem 0;
+        font-size: 0.95rem;
+      }
+
+      .info-label {
+        color: var(--text-muted);
+      }
+
+      .info-value {
+        font-weight: 500;
+        color: white;
+      }
+
+      .balance-big {
+        font-size: 2.2rem;
+        font-weight: 700;
+        margin: 1.5rem 0;
+        color: #a5b4fc;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 3rem;
+        color: var(--text-muted);
+        font-size: 1.1rem;
+      }
+
+      footer {
+        text-align: center;
+        margin-top: 3rem;
+        padding: 2rem 0;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        border-top: 1px solid var(--border);
+      }
+
+      @media (max-width: 768px) {
+        .input-group {
+          flex-direction: column;
+        }
+        button {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Profile Detector</h1>
+        <div>
+          <button id="resetBtn"><i class="fas fa-redo"></i> Reset</button>
+        </div>
+      </header>
+
+      <section class="scan-area">
+        <div id="reader"></div>
+
+        <div class="input-group">
+          <input
+            type="text"
+            id="addressInput"
+            placeholder="Paste Ethereum address (0x...) or scan QR"
+          />
+          <button id="scanBtn">Detect Profile</button>
+        </div>
+      </section>
+
+      <div id="resultArea" class="result-grid" style="display: none">
+        <!-- Profile Card -->
+        <div class="card" id="profileCard">
+          <div class="card-header">
+            <div class="card-title">Address Profile</div>
+            <div class="status-badge status-safe" id="riskBadge">Safe</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Address</div>
+            <div class="info-value" id="addrDisplay">—</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Chain</div>
+            <div class="info-value">Ethereum</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Balance</div>
+            <div class="info-value balance-big" id="balanceDisplay">
+              —.—— ETH
+            </div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Last Updated</div>
+            <div class="info-value" id="timestamp">Just now</div>
+          </div>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Quick Stats</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Transactions (30d)</div>
+            <div class="info-value" id="txCount">—</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">First Seen</div>
+            <div class="info-value" id="firstSeen">—</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Risk Score</div>
+            <div class="info-value" id="riskScore">— / 100</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Known Tags</div>
+            <div class="info-value" id="tags">None detected</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="loading" class="loading" style="display: none">
+        <i class="fas fa-circle-notch fa-spin"></i> Loading profile...
+      </div>
+
+      <footer>
+        Profile Detector • Powered by Etherscan API • For educational & research
+        use only
+      </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script>
+      // ────────────────────────────────────────────────
+      const html5QrCode = new Html5Qrcode("reader");
+      let scanning = false;
+
+      const qrConfig = { fps: 12, qrbox: { width: 320, height: 320 } };
+
+      // Start scanner on load
+      function startScanner() {
+        html5QrCode
+          .start(
+            { facingMode: "environment" },
+            qrConfig,
+            (decodedText) => {
+              document.getElementById("addressInput").value =
+                decodedText.trim();
+              detectProfile();
+              stopScanner();
+            },
+            () => {}
+          )
+          .catch((err) => console.log("Scanner init failed:", err));
+      }
+
+      function stopScanner() {
+        if (scanning) {
+          html5QrCode.stop().then(() => {
+            scanning = false;
+          });
+        }
+      }
+
+      // ─── Main logic ───────────────────────────────────────
+      async function detectProfile() {
+        const addr = document.getElementById("addressInput").value.trim();
+        if (!addr || !addr.startsWith("0x") || addr.length !== 42) {
+          alert(
+            "Please enter a valid Ethereum address (42 characters starting with 0x)"
+          );
+          return;
+        }
+
+        document.getElementById("loading").style.display = "block";
+        document.getElementById("resultArea").style.display = "none";
+
+        try {
+          // Replace with YOUR real key
+          const apiKey = "YOUR_ETHERSCAN_API_KEY_HERE";
+          const url = `https://api.etherscan.io/api?module=account&action=balance&address=${addr}&tag=latest&apikey=${apiKey}`;
+
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (data.status !== "1") throw new Error(data.message || "API error");
+
+          const balanceWei = BigInt(data.result);
+          const balanceEth = Number(balanceWei) / 1e18;
+
+          // Fill dashboard
+          document.getElementById("addrDisplay").textContent = addr;
+          document.getElementById("balanceDisplay").textContent =
+            balanceEth.toFixed(4) + " ETH";
+          document.getElementById("timestamp").textContent =
+            new Date().toLocaleString();
+
+          // Fake / placeholder values (replace with real API calls later)
+          document.getElementById("txCount").textContent =
+            Math.floor(Math.random() * 300) + " tx";
+          document.getElementById("firstSeen").textContent = "Apr 2021";
+          document.getElementById("riskScore").textContent = "18 / 100";
+          document.getElementById("tags").textContent = "No known tags";
+
+          document.getElementById("loading").style.display = "none";
+          document.getElementById("resultArea").style.display = "grid";
+        } catch (err) {
+          alert("Error: " + err.message);
+          document.getElementById("loading").style.display = "none";
+        }
+      }
+
+      // ─── Event listeners ──────────────────────────────────
+      document
+        .getElementById("scanBtn")
+        .addEventListener("click", detectProfile);
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        document.getElementById("addressInput").value = "";
+        document.getElementById("resultArea").style.display = "none";
+        startScanner();
+      });
+
+      // Start on page load
+      startScanner();
+      scanning = true;
+
+      // Stop scanner when page is hidden (battery + privacy)
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stopScanner();
+        else if (!scanning) startScanner();
+      });
+    </script>
+  </body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile Detector • Dashboard</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+
+    <style>
+      :root {
+        --bg: #0f0f17;
+        --card: #1a1a2e;
+        --text: #e0e0ff;
+        --text-muted: #a0a0cc;
+        --primary: #6366f1;
+        --primary-dark: #4f46e5;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --border: #2a2a40;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        padding: 1rem;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem 0;
+        margin-bottom: 2rem;
+      }
+
+      h1 {
+        font-size: 1.8rem;
+        font-weight: 600;
+        background: linear-gradient(90deg, #a5b4fc, #c084fc);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .scan-area {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: 1px solid var(--border);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      }
+
+      #reader {
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto 1.5rem;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 3px solid var(--primary);
+      }
+
+      .input-group {
+        display: flex;
+        gap: 12px;
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      input[type="text"] {
+        flex: 1;
+        padding: 14px 16px;
+        font-size: 1rem;
+        background: #111827;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: white;
+        outline: none;
+      }
+
+      input[type="text"]:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+      }
+
+      button {
+        padding: 0 24px;
+        font-size: 1rem;
+        font-weight: 500;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      button:hover {
+        background: var(--primary-dark);
+        transform: translateY(-1px);
+      }
+
+      .result-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 1.8rem;
+        border: 1px solid var(--border);
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.2rem;
+      }
+
+      .card-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #c7d2fe;
+      }
+
+      .status-badge {
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 500;
+      }
+
+      .status-safe {
+        background: rgba(16, 185, 129, 0.2);
+        color: var(--success);
+      }
+      .status-warning {
+        background: rgba(245, 158, 11, 0.2);
+        color: var(--warning);
+      }
+      .status-danger {
+        background: rgba(239, 68, 68, 0.2);
+        color: var(--danger);
+      }
+
+      .info-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 0.9rem 0;
+        font-size: 0.95rem;
+      }
+
+      .info-label {
+        color: var(--text-muted);
+      }
+
+      .info-value {
+        font-weight: 500;
+        color: white;
+      }
+
+      .balance-big {
+        font-size: 2.2rem;
+        font-weight: 700;
+        margin: 1.5rem 0;
+        color: #a5b4fc;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 3rem;
+        color: var(--text-muted);
+        font-size: 1.1rem;
+      }
+
+      footer {
+        text-align: center;
+        margin-top: 3rem;
+        padding: 2rem 0;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        border-top: 1px solid var(--border);
+      }
+
+      @media (max-width: 768px) {
+        .input-group {
+          flex-direction: column;
+        }
+        button {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Profile Detector</h1>
+        <div>
+          <button id="resetBtn"><i class="fas fa-redo"></i> Reset</button>
+        </div>
+      </header>
+
+      <section class="scan-area">
+        <div id="reader"></div>
+
+        <div class="input-group">
+          <input
+            type="text"
+            id="addressInput"
+            placeholder="Paste Ethereum address (0x...) or scan QR"
+          />
+          <button id="scanBtn">Detect Profile</button>
+        </div>
+      </section>
+
+      <div id="resultArea" class="result-grid" style="display: none">
+        <!-- Profile Card -->
+        <div class="card" id="profileCard">
+          <div class="card-header">
+            <div class="card-title">Address Profile</div>
+            <div class="status-badge status-safe" id="riskBadge">Safe</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Address</div>
+            <div class="info-value" id="addrDisplay">—</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Chain</div>
+            <div class="info-value">Ethereum</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Balance</div>
+            <div class="info-value balance-big" id="balanceDisplay">
+              —.—— ETH
+            </div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Last Updated</div>
+            <div class="info-value" id="timestamp">Just now</div>
+          </div>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Quick Stats</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Transactions (30d)</div>
+            <div class="info-value" id="txCount">—</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">First Seen</div>
+            <div class="info-value" id="firstSeen">—</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Risk Score</div>
+            <div class="info-value" id="riskScore">— / 100</div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-label">Known Tags</div>
+            <div class="info-value" id="tags">None detected</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="loading" class="loading" style="display: none">
+        <i class="fas fa-circle-notch fa-spin"></i> Loading profile...
+      </div>
+
+      <footer>
+        Profile Detector • Powered by Etherscan API • For educational & research
+        use only
+      </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script>
+      // ────────────────────────────────────────────────
+      const html5QrCode = new Html5Qrcode("reader");
+      let scanning = false;
+
+      const qrConfig = { fps: 12, qrbox: { width: 320, height: 320 } };
+
+      // Start scanner on load
+      function startScanner() {
+        html5QrCode
+          .start(
+            { facingMode: "environment" },
+            qrConfig,
+            (decodedText) => {
+              document.getElementById("addressInput").value =
+                decodedText.trim();
+              detectProfile();
+              stopScanner();
+            },
+            () => {}
+          )
+          .catch((err) => console.log("Scanner init failed:", err));
+      }
+
+      function stopScanner() {
+        if (scanning) {
+          html5QrCode.stop().then(() => {
+            scanning = false;
+          });
+        }
+      }
+
+      // ─── Main logic ───────────────────────────────────────
+      async function detectProfile() {
+        const addr = document.getElementById("addressInput").value.trim();
+        if (!addr || !addr.startsWith("0x") || addr.length !== 42) {
+          alert(
+            "Please enter a valid Ethereum address (42 characters starting with 0x)"
+          );
+          return;
+        }
+
+        document.getElementById("loading").style.display = "block";
+        document.getElementById("resultArea").style.display = "none";
+
+        try {
+          // Replace with YOUR real key
+          const apiKey = "YOUR_ETHERSCAN_API_KEY_HERE";
+          const url = `https://api.etherscan.io/api?module=account&action=balance&address=${addr}&tag=latest&apikey=${apiKey}`;
+
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (data.status !== "1") throw new Error(data.message || "API error");
+
+          const balanceWei = BigInt(data.result);
+          const balanceEth = Number(balanceWei) / 1e18;
+
+          // Fill dashboard
+          document.getElementById("addrDisplay").textContent = addr;
+          document.getElementById("balanceDisplay").textContent =
+            balanceEth.toFixed(4) + " ETH";
+          document.getElementById("timestamp").textContent =
+            new Date().toLocaleString();
+
+          // Fake / placeholder values (replace with real API calls later)
+          document.getElementById("txCount").textContent =
+            Math.floor(Math.random() * 300) + " tx";
+          document.getElementById("firstSeen").textContent = "Apr 2021";
+          document.getElementById("riskScore").textContent = "18 / 100";
+          document.getElementById("tags").textContent = "No known tags";
+
+          document.getElementById("loading").style.display = "none";
+          document.getElementById("resultArea").style.display = "grid";
+        } catch (err) {
+          alert("Error: " + err.message);
+          document.getElementById("loading").style.display = "none";
+        }
+      }
+
+      // ─── Event listeners ──────────────────────────────────
+      document
+        .getElementById("scanBtn")
+        .addEventListener("click", detectProfile);
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        document.getElementById("addressInput").value = "";
+        document.getElementById("resultArea").style.display = "none";
+        startScanner();
+      });
+
+      // Start on page load
+      startScanner();
+      scanning = true;
+
+      // Stop scanner when page is hidden (battery + privacy)
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stopScanner();
+        else if (!scanning) startScanner();
+      });
+    </script>
+  </body>
+</html>
